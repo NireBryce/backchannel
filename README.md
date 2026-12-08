@@ -97,6 +97,7 @@ Built as a prototype inside [polymorph](https://github.com/NireBryce/polymorph)
 (its `prototypes/agent-log/`) and moved here once it was used for five pull
 requests and its repository-specific conventions were moved into
 `.agent-log.toml`. polymorph's `wiki/agent-log/` holds the archive of that use.
+[history.md](history.md) records the trial there and the decisions made along the way.
 
 ## License
 
