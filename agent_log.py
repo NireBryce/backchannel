@@ -42,6 +42,7 @@ import argparse
 import hashlib
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -66,19 +67,23 @@ REDACTED_TEXT = "redacted after flag"
 
 TS = r"\d{4}-\d\d-\d\dT\d\d:\d\dZ"
 ID = r"[0-9a-f]{10}"
+WT_NAME = r"[A-Za-z0-9._-]{1,60}"
+# \Z, never $: $ also matches before a final newline, which would let "text\n" through add
+# with an id that no longer matches the line once it is read back
 ENTRY = re.compile(
-    rf"^(?P<ts>{TS}) id=(?P<id>{ID}) wt=(?P<wt>[A-Za-z0-9._-]{{1,60}}) kind=(?P<kind>[a-z]+)"
+    rf"^(?P<ts>{TS}) id=(?P<id>{ID}) wt=(?P<wt>{WT_NAME}) kind=(?P<kind>[a-z]+)"
     rf"(?: ref=(?P<ref>{ID}))?"
     r"(?: verb=(?P<verb>[a-z]+))?"
     r"(?: sha=(?P<sha>[0-9a-f]{7,40}))?"
     r"(?: paths=(?P<paths>[A-Za-z0-9._/@+,-]{1,300}))?"
-    rf"(?: \| (?P<text>[ -~]{{1,{MAX_TEXT}}}))?$"
+    rf"(?: \| (?P<text>[ -~]{{1,{MAX_TEXT}}}))?\Z"
 )
 FLAG_ENTRY = re.compile(
-    rf"^(?P<ts>{TS}) kind=(?P<kind>flag|resolved) ref=(?P<ref>{ID}) \| (?P<text>[ -~]{{1,{MAX_TEXT}}})$"
+    rf"^(?P<ts>{TS}) kind=(?P<kind>flag|resolved) ref=(?P<ref>{ID}) \| (?P<text>[ -~]{{1,{MAX_TEXT}}})\Z"
 )
-FLAG_FILE_NAME = re.compile(rf"^(?P<id>{ID})\.(?P<state>flag|resolved)$")
-ID_ONLY = re.compile(rf"^{ID}$")
+FLAG_FILE_NAME = re.compile(rf"^(?P<id>{ID})\.(?P<state>flag|resolved)\Z")
+ID_ONLY = re.compile(rf"^{ID}\Z")
+WT_ONLY = re.compile(rf"^{WT_NAME}\Z")
 
 # Rules on the whole line. Each is (name shown to the writer, pattern).
 LINE_RULES = [
@@ -282,7 +287,11 @@ def entry_problems(line: str, forbidden: Forbidden, stored: bool = False,
     problems += shape_problems(match, stored)
     if match["kind"] != REDACTED_KIND and entry_id(entry_body(line)) != match["id"]:
         problems.append("id does not match the line's content")
-    stripped = re.sub(r" sha=[0-9a-f]{7,40}", "", entry_body(line), count=1)
+    without_sha = line
+    if match["sha"] is not None:
+        start, end = match.span("sha")
+        without_sha = line[:start - len(" sha=")] + line[end:]
+    stripped = entry_body(without_sha)
     problems += shared_problems(stripped, forbidden, conventions)
     if match["text"] is not None:
         problems += text_problems(match["text"], conventions)
@@ -320,7 +329,8 @@ def git_output(*args: str) -> str:
     except OSError as err:
         raise UsageError(f"git is not available: {err}") from err
     if proc.returncode != 0:
-        raise UsageError("not inside a git repository (or pass --log-dir, --archive-dir, --repo-root and --wt)")
+        raise UsageError("not inside a git repository (or pass --log-dir, --archive-dir, --repo-root and --wt, "
+                         "and --branch to archive)")
     return proc.stdout.strip()
 
 
@@ -502,8 +512,8 @@ def command_read(args) -> int:
     log_dir = args.log_dir or default_log_dir()
     archive_dir = archive_dir_of(args)
     live_lines = [line for path in live_files(log_dir) for line in read_lines(path)]
-    all_lines = live_lines + ([line for path in archive_files(archive_dir) for line in read_lines(path)]
-                              if args.archive else [])
+    archive_lines = [line for path in archive_files(archive_dir) for line in read_lines(path)] if args.archive else []
+    all_lines = live_lines + archive_lines
     now = now_from(args)
     wanted = args.paths.split(",") if args.paths else []
 
@@ -533,10 +543,12 @@ def command_read(args) -> int:
         print(f"  {claim}{stale_note(claim)}")
     if args.claims:
         return 0
+    already_archived = archived_ids(archive_dir)
     if args.archive:
-        shown_lines = all_lines
+        # the archived copy wins over the live one: the same entry once, and redacted if it was
+        shown_lines = archive_lines + [line for line in live_lines
+                                       if not parse_entry(line) or parse_entry(line)["id"] not in already_archived]
     else:
-        already_archived = archived_ids(archive_dir)
         closed_by = closing_entry_ids(readable_entries(all_lines))
 
         def hidden(line: str) -> bool:
@@ -569,13 +581,19 @@ def command_archive(args) -> int:
     repo_root = args.repo_root or default_repo_root()
 
     chosen = []
+    failed = False
     for path in live_files(log_dir):
-        for line in read_lines(path):
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if not line.strip():
+                continue
             match = parse_entry(line)
             if match and match["wt"] in worktrees and match["kind"] in ARCHIVE_KINDS:
                 chosen.append(line)
+            elif not match and path.stem in worktrees:
+                # a hand-edited line in the worktree's own file could be a decision; never drop it silently
+                failed = True
+                report(["not an entry (hand-edited?)"], f"{path.name}:{number}")
     forbidden = local_forbidden()
-    failed = False
     for line in chosen:
         match = parse_entry(line)
         problems = entry_problems(line, forbidden, conventions=args.conventions) + missing_path_problems(match["paths"], repo_root)
@@ -607,6 +625,9 @@ def command_prune(args) -> int:
     present = archived_ids(archive_dir)
     removable = []
     refused = False
+    for name in args.wt:
+        if not WT_ONLY.match(name):
+            raise UsageError("a worktree name is letters, digits, '.', '_' and '-', 60 characters at most")
     for name in args.wt:
         path = log_dir / f"{name}.log"
         if not path.is_file():
@@ -698,6 +719,7 @@ def command_resolve(args) -> int:
     try:
         if new_archive_lines is not None:
             handle, temp_name = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
+            os.fchmod(handle, stat.S_IMODE(path.stat().st_mode))
             with os.fdopen(handle, "w") as out:
                 out.write("".join(text + "\n" for text in new_archive_lines))
             os.replace(temp_name, path)
@@ -763,7 +785,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     add = sub.add_parser("add", help="append one entry to the live log; prints its id")
     add.add_argument("kind", choices=KINDS)
-    add.add_argument("--ref", help="id of the claim a release or abandon closes")
+    add.add_argument("--ref", help="id of the one claim a release closes (without it, a release closes all of this worktree's)")
     add.add_argument("--verb", choices=SOPS_VERBS, help="what was done to a sops file (sops entries only)")
     add.add_argument("--paths", help="comma-separated repo-relative paths")
     add.add_argument("--sha", help="commit sha, 7-40 lowercase hex")

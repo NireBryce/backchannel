@@ -601,6 +601,57 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("flag", entry, "it was " + "gh" + "p_" + "a" * 12).returncode, 2)
         self.assertFalse((self.archive / "flags").exists())
 
+    # --- regressions found by comparing the code with its docs
+
+    def test_a_trailing_newline_is_not_an_entry(self):
+        # regression: '$' matched before a final newline, so add wrote a line whose id then failed archive
+        self.assertEqual(self.add("decision", "chose a split\n").returncode, 2)
+        self.assertFalse((self.live / "alpha.log").exists())
+        self.assertIsNone(agent_log.ID_ONLY.match("0123456789\n"))
+        self.assertEqual(agent_log.flag_problems(f"{TS} kind=flag ref=0123456789 | a reason\n", NO_FORBIDDEN)[0][:9],
+                         "not a fla")
+
+    def test_a_sha_in_the_text_does_not_hide_a_hex_string(self):
+        # only the sha= field is removed before the line rules run; the text keeps every rule
+        hex16 = "0123456789abcdef"
+        self.assertTrue(any("long hex" in problem for problem in problems(f"saw sha={hex16} there", kind="claim")))
+        self.assertEqual(problems("moved tables", sha="ab12cd3"), [])
+
+    def test_read_archive_shows_each_entry_once_and_the_redacted_copy(self):
+        entry = self.archived_entry()
+        shown = self.run_cli("read", "--archive").stdout
+        self.assertEqual(shown.count(f"id={entry}"), 1)
+        self.run_cli("flag", entry, "something reached this entry")
+        self.run_cli("resolve", entry, "handled", "--redact")
+        shown = self.run_cli("read", "--archive").stdout
+        self.assertEqual(shown.count(f"id={entry}"), 1)
+        self.assertIn("redacted after flag", shown)
+        self.assertNotIn("chose a split", shown)
+
+    def test_redaction_keeps_the_archive_file_mode(self):
+        entry = self.archived_entry()
+        path = self.archive / "feat-x.log"
+        path.chmod(0o644)
+        self.run_cli("flag", entry, "something reached this entry")
+        self.assertEqual(self.run_cli("resolve", entry, "handled", "--redact").returncode, 0)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o644)
+
+    def test_prune_refuses_a_worktree_name_that_is_a_path(self):
+        self.live.mkdir()
+        outside = self.root / "victim.log"
+        outside.write_text("x\n")
+        self.assertEqual(self.run_cli("prune", "--wt", "../victim").returncode, 2)
+        self.assertTrue(outside.exists())
+
+    def test_archive_stops_on_a_line_in_the_worktrees_file_that_does_not_parse(self):
+        self.add_id("decision", "chose a split")
+        with open(self.live / "alpha.log", "a") as out:
+            out.write("2026-11-09T15:00Z wt=alpha kind=decision | hand edited without an id\n")
+        result = self.run_cli("archive", "--branch", "feat/x", "--wt", "alpha")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("alpha.log:2", result.stderr)
+        self.assertFalse(self.archive.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
