@@ -45,7 +45,7 @@ Reading the diff is not enough. Run these in order:
 - **The line format, an exit status or the archive layout changed?** Vendored
   copies (polymorph's) do not follow until refreshed. The PR body must say
   so, and `style-guide.md` must match.
-- **A new import?** `agent_log.py` is standard library only, Python 3.11.
+- **A new import?** `agent_log.py` is standard library only, Python 3.12 or later.
 - **`.agent-log.toml` handling?** The file is data: words are matched
   literally, never run, and an unknown key is an error that stops every
   command with exit 2 before anything is written.

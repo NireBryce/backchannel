@@ -711,6 +711,15 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("pass --wt", result.stderr)
 
+    def test_an_older_python_is_refused_by_name(self):
+        # 3.11's argparse leaves text after an option as "unrecognized arguments"
+        from unittest import mock
+        with mock.patch.object(agent_log.sys, "version_info", (3, 11, 9)), \
+                mock.patch.object(agent_log.sys, "stderr", new_callable=__import__("io").StringIO) as err:
+            self.assertEqual(agent_log.main(["read"]), 2)
+        self.assertIn("needs Python 3.12 or later", err.getvalue())
+        self.assertFalse(self.live.exists())
+
     def test_check_holds_a_flag_file_to_its_name_and_to_an_archived_entry(self):
         entry = self.archived_entry()
         flags = self.archive / "flags"

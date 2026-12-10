@@ -33,6 +33,8 @@ committed, so a rule added later reaches old lines. The rules are heuristics: th
 lower the chance a secret reaches a committed file; they do not prove its absence.
 Every command checks everything it needs before it writes anything.
 
+Python 3.12 or later, standard library only.
+
 Exit codes: 0 done; 1 `archive`, `prune` or `check` found a problem; 2 bad usage or an
 entry the rules reject.
 """
@@ -51,6 +53,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
+MIN_PYTHON = (3, 12)
 KINDS = ("claim", "release", "done", "decision", "gotcha", "abandon", "sops")
 ARCHIVE_KINDS = ("decision", "gotcha", "abandon", "sops")
 REDACTED_KIND = "redacted"           # in the archive only: what resolve --redact leaves behind
@@ -875,6 +878,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
+    if sys.version_info < MIN_PYTHON:
+        # 3.11's argparse leaves text after an option unparsed ("unrecognized arguments"), so say why
+        print(f"agent_log: needs Python {'.'.join(map(str, MIN_PYTHON))} or later", file=sys.stderr)
+        return 2
     args = build_parser().parse_args(argv)
     try:
         args.conventions = conventions_of(args)
