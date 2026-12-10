@@ -10,7 +10,7 @@ work, and sops changes. Agents read it to see what the others claimed, finished,
 decided and dropped; the entries worth keeping are archived into the pull
 request when a branch ships.
 
-Python 3.11 or later, standard library only, one file.
+Python 3.12 or later, standard library only, one file.
 
 | File | What it is |
 |---|---|

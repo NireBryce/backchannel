@@ -47,7 +47,7 @@ its decisions). Its rules are heuristics that keep secrets out of a log
 that agents write, so a change to a rule is a security-relevant change: see
 "Working in this repo" for what public text may say about it.
 
-- **Standard library only, Python 3.11 or later.** A consumer copies one
+- **Standard library only, Python 3.12 or later.** A consumer copies one
   file; an import outside the standard library breaks every copy.
 - **The docs are part of the interface.** `README.md` ("What it does not
   do") and `style-guide.md` state the behaviour consumers rely on. A code

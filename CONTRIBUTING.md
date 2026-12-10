@@ -13,7 +13,7 @@ alike; the same rules apply to both. Agents also read
 - Work in your own `git worktree`, not a shared checkout.
 - With nix, `nix develop` gives the oldest supported Python and the tools
   `scripts/preflight.sh` needs; without it, any Python in the supported range works.
-- `agent_log.py` stays standard library only (Python 3.11 or later):
+- `agent_log.py` stays standard library only (Python 3.12 or later):
   consumers copy the one file.
 
 ## Making the change
