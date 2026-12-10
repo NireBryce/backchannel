@@ -241,7 +241,10 @@ agent_log.py flag 3fa91c0b2e "a token reached this entry"
 Describe where and what kind, never the value (the rules apply to the reason
 too). That creates `ARCHIVE_DIR/flags/3fa91c0b2e.flag`, and
 `agent_log.py check` fails while any flag has no matching `.resolved` file,
-so CI stays red until someone deals with it. After rotating:
+so CI stays red until someone deals with it. `check` also fails on a flag file
+that is not the one line `flag` or `resolve` wrote for that id, on a
+`.resolved` file with no `.flag`, and on a flag for an id the archive does not
+hold. After rotating:
 
 ```sh
 agent_log.py resolve 3fa91c0b2e "token rotated, entry redacted" --redact

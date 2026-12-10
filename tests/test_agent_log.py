@@ -652,6 +652,89 @@ class CliTests(unittest.TestCase):
         self.assertIn("alpha.log:2", result.stderr)
         self.assertFalse(self.archive.exists())
 
+    # --- regressions found by a review of the code
+
+    def test_read_and_read_archive_agree_on_a_claim_written_in_the_minute_of_an_archived_abandon(self):
+        # the archived copy of the abandon sorted after the new claim and closed it, in --archive only
+        self.add_id("abandon", "dropped the old approach", wt="beta", now="2026-11-09T14:02Z")
+        self.add_id("claim", "a new approach", wt="beta", paths="src/a.py", now="2026-11-09T14:02Z")
+        self.run_cli("archive", "--branch", "feat/y", "--wt", "beta")
+        for extra in ((), ("--archive",)):
+            shown = self.run_cli("read", "--claims", *extra, now="2026-11-09T14:03Z").stdout
+            self.assertIn("a new approach", shown, extra)
+
+    def test_a_byte_that_is_not_utf8_is_reported_not_a_crash(self):
+        entry = self.add_id("decision", "chose a split")
+        with open(self.live / "beta.log", "wb") as out:
+            out.write(b"junk \xff\n")
+        result = self.run_cli("read")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(entry, result.stdout)
+        with open(self.live / "alpha.log", "ab") as out:
+            out.write(b"junk \xff\n")
+        result = self.run_cli("archive", "--branch", "feat/x", "--wt", "alpha")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("alpha.log:2", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.archive.mkdir(parents=True)
+        (self.archive / "feat-x.log").write_bytes(make_line(kind="gotcha", text="fine line").encode() + b"\n\xff\n")
+        result = self.run_cli("check")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("feat-x.log:2", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_redact_refuses_an_archive_file_that_is_not_utf8_and_changes_nothing(self):
+        entry = self.archived_entry()
+        self.run_cli("flag", entry, "something reached this entry")
+        with open(self.archive / "feat-x.log", "ab") as out:
+            out.write(b"\xff\n")
+        before = (self.archive / "feat-x.log").read_bytes()
+        result = self.run_cli("resolve", entry, "handled", "--redact")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not UTF-8", result.stderr)
+        self.assertEqual((self.archive / "feat-x.log").read_bytes(), before)
+
+    def test_a_bad_worktree_name_is_named_as_the_problem(self):
+        for command in (("add", "done", "--wt", "my tree", "finished"),
+                        ("archive", "--branch", "feat/x", "--wt", "my tree")):
+            result = self.run_cli(*command)
+            self.assertEqual(result.returncode, 2, command)
+            self.assertIn("a worktree name is", result.stderr)
+        self.assertFalse(self.live.exists())
+
+    def test_the_default_worktree_name_says_to_pass_wt(self):
+        clone = self.root / "my clone"
+        clone.mkdir()
+        subprocess.run(["git", "init", "-q", str(clone)], check=True, env=clean_env())
+        result = subprocess.run([sys.executable, str(SCRIPT), "--log-dir", str(self.live), "add", "done", "finished"],
+                                capture_output=True, text=True, env=clean_env(), cwd=clone)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("pass --wt", result.stderr)
+
+    def test_check_holds_a_flag_file_to_its_name_and_to_an_archived_entry(self):
+        entry = self.archived_entry()
+        flags = self.archive / "flags"
+        flags.mkdir()
+        # a .flag that holds a resolution of another entry
+        (flags / f"{entry}.flag").write_text("2026-11-09T15:00Z kind=resolved ref=0000000000 | handled\n")
+        self.assertIn(f"kind=flag ref={entry}", self.run_cli("check").stderr)
+        # an empty .flag
+        (flags / f"{entry}.flag").write_text("")
+        self.assertIn("exactly one line, not 0", self.run_cli("check").stderr)
+        (flags / f"{entry}.flag").unlink()
+        # a .resolved with no .flag, about an id nothing in the archive has
+        (flags / "1111111111.resolved").write_text("2026-11-09T15:00Z kind=resolved ref=1111111111 | handled\n")
+        result = self.run_cli("check")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("resolves a flag that does not exist", result.stderr)
+        self.assertIn("no archived entry has this id", result.stderr)
+        # what flag and resolve write passes
+        (flags / "1111111111.resolved").unlink()
+        self.run_cli("flag", entry, "something reached this entry")
+        self.run_cli("resolve", entry, "handled", "--redact")
+        result = self.run_cli("check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
