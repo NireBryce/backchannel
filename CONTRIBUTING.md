@@ -29,7 +29,8 @@ alike; the same rules apply to both. Agents also read
 - A new or changed rule in `agent_log.py` comes with a test that it rejects
   what it is for and a test that it accepts the nearest ordinary sentence.
 - Run `scripts/preflight.sh`. CI runs that script itself, so a green local
-  run is what CI will see.
+  run is what CI will see. CI also runs `nix flake check`; run it locally
+  when you change `flake.nix` or `flake.lock`.
 - Say how far you verified: *unit tests pass*, *ran the CLI*, or *used from a
   consumer*, and nothing beyond what you reached.
 

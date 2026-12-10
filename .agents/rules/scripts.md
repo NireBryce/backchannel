@@ -41,4 +41,5 @@ Ported from NireBryce/nixos-configs `.agents/rules/scripts.md` (2026-12-09).
   - an f-string has a placeholder, otherwise it is a plain string.
 - **A new check goes in `scripts/preflight.sh`**, which CI runs as is.
   Don't add a step to `.github/workflows/test.yml` that a local run would
-  not repeat.
+  not repeat. Its `nix` job runs `nix flake check`, which runs preflight
+  in the nix sandbox.
