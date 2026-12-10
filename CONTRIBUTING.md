@@ -11,6 +11,8 @@ alike; the same rules apply to both. Agents also read
   the commit trailer and refuse kaomoji in commit messages, and run the fast
   lints before each commit.
 - Work in your own `git worktree`, not a shared checkout.
+- With nix, `nix develop` gives the oldest supported Python and the tools
+  `scripts/preflight.sh` needs; without it, any Python in the supported range works.
 - `agent_log.py` stays standard library only (Python 3.11 or later):
   consumers copy the one file.
 

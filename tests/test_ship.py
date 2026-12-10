@@ -22,8 +22,8 @@ SHIP = SCRIPTS / "ship.py"
 sys.path.insert(0, str(SCRIPTS))
 import ship  # noqa: E402
 
-FAKE_GH = r'''#!/usr/bin/env python3
-import json, os, subprocess, sys
+# The interpreter running the tests, not /usr/bin/env: the nix build sandbox has no /usr/bin/env.
+FAKE_GH = f"#!{sys.executable}\n" + r'''import json, os, subprocess, sys
 st_path = os.environ["FAKE_STATE"]
 st = json.load(open(st_path))
 with open(os.environ["FAKE_LOG"], "a") as f:
