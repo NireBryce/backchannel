@@ -1,4 +1,6 @@
 __pycache__/
+# nix build's output link
+/result
 # Claude Code writes the user's local allowlist and its subagent worktrees
 # under the real .claude/ directory; neither is repo content.
 /.agents/settings.local.json

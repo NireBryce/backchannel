@@ -253,6 +253,8 @@ disclosure line.
 | What | Command |
 |---|---|
 | Everything CI checks | `scripts/preflight.sh` |
+| A shell with the oldest supported Python, git, jq and gh | `nix develop` (`nix develop .#latest` for the newest Python) |
+| Preflight on both Pythons, in the nix sandbox | `nix flake check` |
 | Unit tests only | `python3 -m unittest discover -s tests` |
 | One test module | `python3 -m unittest tests.test_agent_log` |
 | Has this been seen before? | `scripts/threads.sh "<keywords>"` |
