@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The style guide
+    url: https://github.com/NireBryce/backchannel/blob/main/style-guide.md
+    about: The line format, the guards, and what to do when something got through -- check whether it already covers the question.

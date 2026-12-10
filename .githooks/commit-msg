@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Enforces AGENTS.md's commit-trailer convention: "Co-Authored-By: Claude",
+# with no model name and no email. It corrects instead of rejecting, because
+# the wrong form is copied from the harness's own instructions: an agent
+# cannot verify which model is executing it, so it cannot know the model
+# name it was told to write is wrong.
+#
+# Only trailers naming Claude are touched. Any other agent's trailer (same
+# shape, its own name, no model, no email) passes through: no hook can tell
+# which agent wrote a commit, so their form is a write-time rule.
+#
+# This is the backstop: .agents/settings.json sets Claude Code's
+# `attribution.commit` to the canonical trailer, and CI runs
+# scripts/check_trailers.py over a PR's commits. The key is matched in any
+# capitalization with bracket classes (BSD sed has no case-insensitive
+# flag), since Claude Code's own default is `Co-authored-by:`.
+#
+# Ported from NireBryce/nixos-configs `.githooks/commit-msg` (2026-12-09,
+# at fce92a56). Opt-in: `git config core.hooksPath .githooks`.
+set -euo pipefail
+msg_file="$1"
+
+canonical="Co-Authored-By: Claude"
+# Matches the trailer whether or not a model name and/or an email got
+# appended: "Claude", "Claude Opus 5 <noreply@anthropic.com>",
+# "Claude <claude@anthropic.com>", and so on.
+pattern='^[Cc]o-[Aa]uthored-[Bb]y:[[:space:]]+Claude([[:space:]]+[^<]*)?([[:space:]]*<[^>]*>)?[[:space:]]*$'
+
+# Any Claude trailer that is not exactly the canonical line, even when a
+# canonical one is also present (the harness adds one, the agent writes
+# another). Rewriting can leave the canonical line twice; the awk keeps the
+# first.
+if grep -E "$pattern" "$msg_file" | grep -qvxF "$canonical"; then
+    # Temp file + mv instead of sed -i: BSD sed's "-i -E" reads "-E" as the
+    # backup suffix.
+    tmp=$(mktemp "${msg_file}.XXXXXX")
+    sed -E "s/${pattern}/${canonical}/" "$msg_file" \
+        | awk -v canonical="$canonical" '$0 == canonical { if (seen++) next } { print }' > "$tmp"
+    mv "$tmp" "$msg_file"
+    echo "commit-msg: corrected the Co-Authored-By trailer to the canonical form (agent name only -- no model name, no email)" >&2
+fi
+
+# Kaomoji and text faces belong in the chat transcript only (AGENTS.md,
+# Conventions). Refused rather than corrected: there is no safe rewrite of a
+# face.
+repo_root="$(git rev-parse --show-toplevel)"
+if ! python3 "${repo_root}/scripts/no_faces.py" message "${msg_file}" >&2; then
+    echo "commit-msg: remove the face(s) above from the commit message" >&2
+    exit 1
+fi

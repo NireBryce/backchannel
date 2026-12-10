@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Runs the fast lints before every commit: no kaomoji or text faces in
+# tracked files, and no new one-character Python names. The unit tests are
+# left to `scripts/preflight.sh` and CI; they take long enough that a hook
+# running them gets skipped with --no-verify.
+#
+# Opt-in: `git config core.hooksPath .githooks` (the SessionStart hook sets
+# it for agent sessions). `git commit --no-verify` skips it; CI runs the
+# same checks on the PR either way.
+set -euo pipefail
+repo_root="$(git rev-parse --show-toplevel)"
+
+status=0
+python3 "${repo_root}/scripts/no_faces.py" check || status=1
+python3 "${repo_root}/scripts/short_names.py" check || status=1
+if [ "$status" -ne 0 ]; then
+    echo "pre-commit: fix the findings above, or run scripts/preflight.sh to see them again" >&2
+fi
+exit "$status"

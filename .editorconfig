@@ -1,0 +1,28 @@
+# Editor-wide conventions, read by editors and many formatters. Not a
+# formatter and enforces nothing by itself. Ported from
+# NireBryce/nixos-configs `.editorconfig` (2026-12-09), cut to the file
+# types this repo has.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.py]
+indent_style = space
+indent_size = 4
+
+[*.sh]
+indent_style = space
+indent_size = 4
+
+[{*.yml,*.yaml,*.json}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = false
