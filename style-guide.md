@@ -113,7 +113,8 @@ Before the subcommand: `--log-dir DIR` (the live log; default the git common
 dir's `agent-log`), `--archive-dir DIR` (default: `archive_dir` from
 `.agent-log.toml` in the repo root; `agent-log` without the file), `--repo-root DIR` (where archived `paths=` must exist; default the git
 top level) and `--config FILE` (default `REPO_ROOT/.agent-log.toml`; a bad file
-is exit 2 before anything is written). Outside a git repository, pass all three and `--wt`. `read` also
+is exit 2 before anything is written). Outside a git repository, pass `--log-dir`,
+`--archive-dir`, `--repo-root` and `--wt` (and `--branch` to `archive`). `read` also
 takes `--tail N` (default 30) and `--stale-hours N` (default 24). `archive`
 defaults `--wt` to this worktree's directory name and `--branch` to the current
 branch (on a detached HEAD pass `--branch`).
@@ -144,7 +145,8 @@ Run `agent_log.py archive` before the commit that ships the branch. It:
    current rules, and checks that each `paths=` item exists in the repo or at
    `HEAD`; one failure stops it with nothing written;
 2. copies `decision`, `gotcha`, `abandon` and `sops` entries not already in the
-   archive to the end of `ARCHIVE_DIR/BRANCH.log` (slashes become dashes),
+   archive to the end of `ARCHIVE_DIR/BRANCH.log` (lowercased; slashes and other characters
+   outside `a-z0-9._-` become dashes),
    which the PR commits;
 3. leaves the live log exactly as it was. `read` hides entries whose id is
    archived in this checkout. `prune --wt NAME` deletes a whole live log, and
@@ -166,7 +168,8 @@ Things to know:
   the PR is. Prune only a worktree that is gone, after its PR has merged.
 - A claim whose closing `release` or `abandon` has been archived is hidden by
   `read` along with it, so a dropped claim does not read as work without an end.
-  `read --archive` shows both.
+  `read --archive` shows both. It shows each entry once, the archived copy
+  when there is one.
 - `read` skips live lines that do not parse or carry an impossible timestamp;
   `prune` and `archive` stop on them. A claim with no `paths=` is shown in
   `read` but never in `read --paths`.
@@ -238,7 +241,10 @@ agent_log.py flag 3fa91c0b2e "a token reached this entry"
 Describe where and what kind, never the value (the rules apply to the reason
 too). That creates `ARCHIVE_DIR/flags/3fa91c0b2e.flag`, and
 `agent_log.py check` fails while any flag has no matching `.resolved` file,
-so CI stays red until someone deals with it. After rotating:
+so CI stays red until someone deals with it. `check` also fails on a flag file
+that is not the one line `flag` or `resolve` wrote for that id, on a
+`.resolved` file with no `.flag`, and on a flag for an id the archive does not
+hold. After rotating:
 
 ```sh
 agent_log.py resolve 3fa91c0b2e "token rotated, entry redacted" --redact
@@ -246,7 +252,9 @@ agent_log.py resolve 3fa91c0b2e "token rotated, entry redacted" --redact
 
 `--redact` replaces the entry in the working tree with a `kind=redacted` line
 that keeps its id; use it for a leaked value, and leave it off only if the line
-should stay readable. The flag and `.resolved` files are committed with the PR
+should stay readable. It does not touch the live log, which still holds
+the original line until the user deletes it by hand (or `prune` removes the
+file); `read` shows the redacted copy, never that one. The flag and `.resolved` files are committed with the PR
 that fixes the leak. The old text remains in git history; removing it from
 history rewrites a published branch, which is the user's decision, not an
 agent's. `ls ARCHIVE_DIR/flags/` is the record of every flag and resolution.
@@ -280,6 +288,6 @@ branch, and that is the user's call.
 - Agents on different machines or clones. The live log is in one clone's git
   directory; git moves nothing between clones without a push and a fetch.
   A pushed ref per agent would do it, with the same guards run before the
-  push, since a pushed line cannot be recalled. Not built (README, "Where it
-  is going").
+  push, since a pushed line cannot be recalled. Not built
+  ([stage-2.md](stage-2.md)).
 - Enforcement. A claim is advisory: nothing blocks an edit to a claimed path.

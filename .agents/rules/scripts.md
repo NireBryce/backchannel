@@ -10,7 +10,7 @@ paths:
 Ported from NireBryce/nixos-configs `.agents/rules/scripts.md` (2026-12-09).
 
 - **`agent_log.py` imports only the standard library**, and runs on Python
-  3.11. Consumers copy the file alone. The scripts under `scripts/` are repo
+  3.12 or later. Consumers copy the file alone. The scripts under `scripts/` are repo
   tooling and may use `git`, `gh` and `jq`, never a pip package.
 - **Don't bury Python inside a bash script.** `python3 -c '...'` and
   heredocs get no highlighting or linting, exactly where quoting bugs stop
