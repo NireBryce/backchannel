@@ -53,9 +53,10 @@ name a step you took because the feature was missing, drop the suggestion.
 
    A repo that fails a check gets the chat line only.
 
-The user authorized filing on same-owner repos through this skill
-(nixos-configs, 2026-12-05), so these filings need no per-issue
-confirmation. That covers feature requests only.
+Filing still needs the user's yes: show the title and drafted body and
+ask once per batch. nixos-configs files these without asking, on the
+user's word there (2026-12-05); that permission has not been given for
+this repo.
 
 ## Filing
 

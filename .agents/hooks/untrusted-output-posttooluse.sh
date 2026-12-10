@@ -45,10 +45,12 @@ if [ "$tool_name" = "Bash" ]; then
     command_text=$(jq -r '.tool_input.command // ""' <<< "$input" 2> /dev/null || true)
     [ -z "$command_text" ] && exit 0
 
-    # Our own fenced reader, alone on the line (no separator or substitution
-    # that could chain another command): its arguments may contain a matched
-    # word, but its output is fenced.
-    if grep -qE '^[[:space:]]*(bash[[:space:]]+)?([^[:space:]]*/)?scripts/threads\.sh([[:space:]]|$)' <<< "$command_text" \
+    # Our own fenced reader, alone in the command (one line, no separator or
+    # substitution that could chain another command): its arguments may
+    # contain a matched word, but its output is fenced. grep reads line by
+    # line, so a second line is refused separately.
+    if [[ "$command_text" != *$'\n'* ]] \
+        && grep -qE '^[[:space:]]*(bash[[:space:]]+)?([^[:space:]]*/)?scripts/threads\.sh([[:space:]]|$)' <<< "$command_text" \
         && ! grep -qE '[;&|$`()<>]' <<< "$command_text"; then
         exit 0
     fi

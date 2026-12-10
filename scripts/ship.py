@@ -19,7 +19,7 @@ which, and `land` prints what is left to do); 2 usage.
 
 The gate (both `ready` and `land`): state OPEN, not draft,
 mergeStateStatus CLEAN, baseRefName main, a head `land` may delete
-by name (in this repo, not protected, not the base; §52), and a headRefOid
+by name (in this repo, not protected, not the base; nixos-configs §52), and a headRefOid
 to pin the merge to (a missing or empty one would give an unpinned merge).
 `mergeable` is NOT the CI answer, only "no conflicts": #413 (2026-09-28)
 read MERGEABLE with red CI and mergeStateStatus BLOCKED, and the ask went

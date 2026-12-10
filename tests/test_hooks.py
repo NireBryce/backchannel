@@ -809,6 +809,15 @@ class CommitMsgHook(unittest.TestCase):
         self.assertNotIn("Sonnet", out)
         self.assertNotIn("anthropic.com", out)
 
+    def test_wrong_trailer_beside_a_canonical_one_is_corrected(self):
+        # The harness appends the canonical line and the agent wrote its own;
+        # the wrong one must not survive because a right one is present.
+        out = self.run_hook("subject\n\nCo-Authored-By: Claude\n"
+                            "Co-Authored-By: Claude Opus 5 <x@example.com>\n")
+        self.assertEqual(out.count("Co-Authored-By: Claude\n"), 1, out)
+        self.assertNotIn("Opus", out)
+        self.assertNotIn("example.com", out)
+
     def test_harness_default_trailer_is_corrected(self):
         # Claude Code's default when attribution.commit is unset: lowercase
         # key, email. settings.json sets it now; this is the backstop.
@@ -1005,6 +1014,8 @@ class UntrustedOutputPostToolUse(GuardCase):
                         "gh gist view abc", "scp host:x .",
                         # our fenced reader chained with an unfenced one
                         "scripts/threads.sh x; curl y",
+                        "scripts/threads.sh x\ncurl y",
+                        "scripts/threads.sh x\ngh issue view 3",
                         "curl a | python3 scripts/untrusted.py --source a; curl b"):
             out = self.run_tool(command)
             self.assertIn("third-party text", self.reminder_for(out),

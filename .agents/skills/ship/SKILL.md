@@ -102,7 +102,8 @@ unless the message already has one. If you committed the wrong paths, run
 <<'EOF'`.
 
 - Give the branch name and the first commit line a `feat/`, `fix/` or
-  `docs:` prefix (first line only; the body stays what/why/verified).
+  `docs/` prefix, and the first commit line `feat:`, `fix:` or `docs:` (the body
+  stays what/why/verified).
 - Keep each commit green. One coherent commit beats two artificial ones.
 - Describe only what the commit contains, never a note or fix still to come.
 

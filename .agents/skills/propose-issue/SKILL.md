@@ -27,8 +27,8 @@ Every `gh issue create` here uses `--repo NireBryce/backchannel`. Filing
 elsewhere, including on a consumer such as polymorph, is a separate action
 under its own AGENTS.md rule: do it only when the user asks for that
 specific filing in their own message. Step 3's confirmation does not count.
-Feature requests (not bugs) on repos with this repo's owner have their own
-standing rule: skill `suggest-features`.
+Feature requests (not bugs) on repos with this repo's owner go through skill
+`suggest-features`.
 
 ## Why propose instead of just filing
 

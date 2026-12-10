@@ -22,8 +22,8 @@ write-time rule, as AGENTS.md says.
 Range, not history: the log holds wrong Claude trailers from before
 this check that AGENTS.md says stay as they are, so this is only ever
 pointed at the commits under review -- in CI, `HEAD^1..HEAD^2` of the
-PR merge ref (check.yml says why that and not the event's base/head
-SHAs).
+PR merge ref (.github/workflows/test.yml says why that and not the
+event's base/head SHAs).
 
 Usage: check_trailers.py <rev-range>. Exit 0 clean, 1 on a finding, 2 on
 a git error. Pure stdlib plus git; fixture-tested by

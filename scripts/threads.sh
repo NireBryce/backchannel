@@ -4,6 +4,9 @@
 #
 #   scripts/threads.sh <term> [<term> ...]
 #
+# Several terms are joined with spaces and searched as one phrase; run it
+# once per term to search for each separately.
+#
 # Checks, in order: this repo's GitHub issues, open and closed, then the
 # markdown files at the repo root and under .agents/ (README, the style
 # guide, stage-2.md, history.md, AGENTS.md, skills, rules). Run it before

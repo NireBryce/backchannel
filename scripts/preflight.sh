@@ -21,7 +21,17 @@ step() {
     fi
 }
 
-step "bash syntax" bash -n .githooks/commit-msg .githooks/pre-commit .agents/hooks/*.sh scripts/*.sh
+# One file per `bash -n`: given several, it checks the first and reads the
+# rest as that script's arguments.
+bash_syntax() {
+    local file status=0
+    for file in .githooks/commit-msg .githooks/pre-commit .agents/hooks/*.sh scripts/*.sh; do
+        bash -n "$file" || status=1
+    done
+    return "$status"
+}
+
+step "bash syntax" bash_syntax
 step "no faces" python3 scripts/no_faces.py check
 step "short names" python3 scripts/short_names.py check
 step "unit tests" python3 -m unittest discover -s tests

@@ -26,11 +26,16 @@ canonical="Co-Authored-By: Claude"
 # "Claude <claude@anthropic.com>", and so on.
 pattern='^[Cc]o-[Aa]uthored-[Bb]y:[[:space:]]+Claude([[:space:]]+[^<]*)?([[:space:]]*<[^>]*>)?[[:space:]]*$'
 
-if grep -qE "$pattern" "$msg_file" && ! grep -qxF "$canonical" "$msg_file"; then
+# Any Claude trailer that is not exactly the canonical line, even when a
+# canonical one is also present (the harness adds one, the agent writes
+# another). Rewriting can leave the canonical line twice; the awk keeps the
+# first.
+if grep -E "$pattern" "$msg_file" | grep -qvxF "$canonical"; then
     # Temp file + mv instead of sed -i: BSD sed's "-i -E" reads "-E" as the
     # backup suffix.
     tmp=$(mktemp "${msg_file}.XXXXXX")
-    sed -E "s/${pattern}/${canonical}/" "$msg_file" > "$tmp"
+    sed -E "s/${pattern}/${canonical}/" "$msg_file" \
+        | awk -v canonical="$canonical" '$0 == canonical { if (seen++) next } { print }' > "$tmp"
     mv "$tmp" "$msg_file"
     echo "commit-msg: corrected the Co-Authored-By trailer to the canonical form (agent name only -- no model name, no email)" >&2
 fi

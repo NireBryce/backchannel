@@ -22,11 +22,11 @@
 ## Hard rules
 
 - **File issues and PRs only in `NireBryce/backchannel`**, unless the user
-  asks for a specific filing elsewhere, or skill `suggest-features` files a
-  feature request on a non-fork repo with the same owner. (Working in this
-  repo)
+  asks for a specific filing elsewhere, or confirms a feature request
+  skill `suggest-features` drafted for a non-fork repo with the same owner.
+  (Working in this repo)
 - **Public text says what a guard enforces, not what got past it.** Security
-  notes go in the private `elly/infra-notes` repo. (Working in this repo)
+  notes go in the user's private notes repo. (Working in this repo)
 - **"push" means skill `ship`, landing on `main` through a PR.** (Working in
   this repo)
 - **Do work that will branch, commit or check out in its own worktree**,
@@ -92,27 +92,27 @@ branch --show-current`.
 **File issues and PRs only in `NireBryce/backchannel`.** Never file on
 another project. The one exception is the user asking, in their own message,
 for that specific filing on that specific project; approving a list of tasks
-doesn't count. The standing exception is skill `suggest-features`: feature
+doesn't count. The other exception is skill `suggest-features`: feature
 requests (not bugs) on a repo whose owner, checked with `gh` at filing time,
-is this repo's owner, and that is not a fork. A filing here can still ping
+is this repo's owner, and that is not a fork, filed after the user confirms
+the draft. A filing here can still ping
 another project through GitHub autolinking (`owner/repo#123` in a title or
 body): grep for that pattern before filing. polymorph is a consumer, not this
 repo: a change it needs is a PR there only when the user asks.
 
-**Security and threat-model analysis goes in the private `elly/infra-notes`
-repo on the forge (tailnet-only), never in anything public: PR bodies, commit
+**Security and threat-model analysis goes in the user's private notes repo
+(ask the user where if you don't know), never in anything public: PR bodies, commit
 messages, docs, code comments, test names or test comments.** Public text
 says what a guard or fix enforces and how it was verified, not which inputs
 got past it or what they could reach. Tests keep the inputs they check
 without narrating what they would do. This repo is public, and its guards
 are what stands between an agent and a secret in a committed log.
 
-**Commits are SSH-signed through the Bitwarden desktop app's SSH agent**
-(`~/.bitwarden-ssh-agent.sock`). If a commit fails with `Couldn't get agent
-socket?`, prefix the command with
-`SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock`; never disable signing. If
-the signer prints that the approval prompt was missed, denied or timed out,
-tell the user and wait: each retry opens another prompt. A test that commits
+**Commits may be signed through an SSH agent that asks the user to approve
+each signature.** Never disable signing. If a commit fails because the
+signer cannot reach its agent, or reports that an approval prompt was
+missed, denied or timed out, tell the user and wait: each retry opens
+another prompt. A test that commits
 in a temp repo must ignore the user's git config (`.agents/rules/scripts.md`).
 
 **Shape a Bash call to be read in a permission prompt**, which shows the

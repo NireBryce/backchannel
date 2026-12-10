@@ -6,8 +6,8 @@
 #
 # Also wires .githooks/ when it isn't: `git config core.hooksPath .githooks`
 # is the one-time setup CONTRIBUTING.md asks for, repo-local and idempotent.
-# Without it the commit-msg trailer fixup and the pre-commit docs and lint
-# checks silently don't run. The config lives in the common .git/config, so
+# Without it the commit-msg trailer and face checks and the pre-commit
+# lints silently don't run. The config lives in the common .git/config, so
 # one set covers every worktree. A hooksPath set to something else is
 # reported and left alone.
 #

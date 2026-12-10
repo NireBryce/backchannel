@@ -57,8 +57,8 @@ file the note as an issue instead, with the same body shape, under skill
 
 - Say "the user", never their name (AGENTS.md, Conventions).
 - The repo is public, so the body holds no secret value or token, and no
-  security or threat-model detail; that goes to `elly/infra-notes`
-  (AGENTS.md, Working in this repo).
+  security or threat-model detail; that goes to the user's private notes
+  repo (AGENTS.md, Working in this repo).
 - Name state by pointer (a PR, a branch, a path), not by copied value; a
   copied value goes stale (skill `fact-hygiene`).
 - Leave out command output, file contents and the order things happened in.

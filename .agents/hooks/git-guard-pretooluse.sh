@@ -82,8 +82,7 @@
 # through. Extend the patterns rather than assuming every shape is covered. Fixture tests: tests/test_hooks.py.
 set -euo pipefail
 
-# No jq: say so (JSON built by hand) instead of allowing silently -- the
-# same fail-visible rule as secrets-guard-pretooluse.sh's header.
+# No jq: say so (JSON built by hand) instead of allowing silently.
 if ! command -v jq >/dev/null 2>&1; then
     cat >/dev/null
     printf '%s\n' '{"systemMessage":"git-guard: jq not on PATH, so this Bash command was NOT checked for destructive git actions. Install jq to re-arm the guard."}'
