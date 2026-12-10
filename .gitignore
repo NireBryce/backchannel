@@ -1,1 +1,6 @@
 __pycache__/
+# Claude Code writes the user's local allowlist and its subagent worktrees
+# under the real .claude/ directory; neither is repo content.
+/.agents/settings.local.json
+/.claude/settings.local.json
+/.claude/worktrees/

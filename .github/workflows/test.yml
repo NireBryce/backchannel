@@ -4,14 +4,29 @@ on:
     branches: [main]
   pull_request:
 # Actions are pinned by full commit SHA with the release beside it (the same pin polymorph uses).
+#
+# CI runs scripts/preflight.sh, the command contributors run, and adds only
+# what a local run cannot do: the trailer check, which needs the PR's
+# commit range. Add a check to preflight.sh and CI picks it up here.
 permissions:
   contents: read
 jobs:
   unittest:
     runs-on: ubuntu-latest
     steps:
+      # Full history: the trailer step reads the PR's commits.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: unit tests
-        run: python3 --version && python3 -m unittest discover -s tests
+          fetch-depth: 0
+      # On a PR the checkout is GitHub's refs/pull/N/merge commit, whose
+      # first parent is the target branch and second the PR head, so
+      # HEAD^1..HEAD^2 is exactly the PR's own commits. Skipped on push:
+      # older commits keep their trailers, and a pushed commit on main
+      # cannot be reworded anyway.
+      - name: Co-Authored-By trailers on this PR's commits
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/check_trailers.py HEAD^1..HEAD^2
+      # The hook fixtures need jq; the runner image has it.
+      - name: preflight
+        run: python3 --version && jq --version && scripts/preflight.sh

@@ -17,7 +17,10 @@ Python 3.11 or later, standard library only, one file.
 | `agent_log.py` | the tool: `add`, `read`, `archive`, `prune`, `check`, `flag`, `resolve` |
 | `style-guide.md` | the line format, what to write, the guards, what to do when something got through, and how to undo all of it |
 | `stage-2.md` | the design for sharing the log across machines and clones (not built) |
-| `tests/test_agent_log.py` | the unit tests: `python3 -m unittest discover -s tests` |
+| `tests/test_agent_log.py` | the unit tests: `python3 -m unittest tests.test_agent_log` |
+| `AGENTS.md`, `.agents/` | instructions, skills, rules and hooks for the coding agents that work on this repo (`CLAUDE.md` and `.claude/` link to them) |
+| `CONTRIBUTING.md` | how to contribute, and the risk and impact scale PRs use |
+| `scripts/` | repo tooling: `preflight.sh` (everything CI checks), the lints, the ship and issue helpers |
 
 ## Using it in a repository
 
