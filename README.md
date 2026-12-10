@@ -21,7 +21,7 @@ Python 3.12 or later, standard library only, one file.
 | `AGENTS.md`, `.agents/` | instructions, skills, rules and hooks for the coding agents that work on this repo (`CLAUDE.md` and `.claude/` link to them) |
 | `CONTRIBUTING.md` | how to contribute, and the risk and impact scale PRs use |
 | `flake.nix` | dev shells (`nix develop` for the oldest supported Python, `nix develop .#latest` for the newest) and `nix flake check`, which runs `scripts/preflight.sh` on both |
-| `scripts/` | repo tooling: `preflight.sh` (everything CI checks), the lints, the ship and issue helpers |
+| `scripts/` | repo tooling: `preflight.sh` (what CI runs, besides `nix flake check`), the lints, the ship and issue helpers |
 
 ## Using it in a repository
 

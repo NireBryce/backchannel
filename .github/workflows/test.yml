@@ -8,11 +8,16 @@ on:
 # CI runs scripts/preflight.sh, the command contributors run, and adds only
 # what a local run cannot do: the trailer check, which needs the PR's
 # commit range. Add a check to preflight.sh and CI picks it up here.
+#
+# The nix job runs `nix flake check`, the other local command (AGENTS.md,
+# Commands): it runs preflight in the nix sandbox and is the only check
+# that a change to flake.nix or flake.lock still evaluates and builds.
 permissions:
   contents: read
 jobs:
   unittest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -38,3 +43,14 @@ jobs:
       # The hook fixtures need jq; the runner image has it.
       - name: preflight
         run: python3 --version && jq --version && scripts/preflight.sh
+
+  nix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@b074b4ad5f255f9c8a6a2414a2f07e7f4f2925a3 # 2026-09-08
+      - name: nix flake check
+        run: nix flake check --print-build-logs

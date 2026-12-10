@@ -42,7 +42,9 @@ Run `git fetch origin` first. Other sessions land PRs concurrently, and a
 branch cut from a stale `main` makes step-2 comparisons meaningless.
 
 Before opening a PR, run the preflight. CI (`.github/workflows/test.yml`)
-runs the same script minutes later and is only a backstop:
+runs the same script minutes later and is only a backstop. Its `nix` job
+also runs `nix flake check`; run that too when the diff touches
+`flake.nix` or `flake.lock`:
 
 ```sh
 scripts/preflight.sh
