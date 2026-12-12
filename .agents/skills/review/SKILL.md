@@ -53,7 +53,7 @@ Reading the diff is not enough. Run these in order:
   never what to do (`style-guide.md`). The rules catch only a few shapes;
   that part is a convention, so read for it.
 - **Hooks or settings touched?** `.agents/rules/agent-config.md`: fixtures
-  change with patterns, nothing fails open, nothing new on the allow list
+  change with patterns, nothing fails open silently, nothing new on the allow list
   that takes open arguments.
 
 ## Conventions worth flagging

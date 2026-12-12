@@ -26,9 +26,11 @@ Ported from NireBryce/nixos-configs `.agents/rules/agent-config.md`
   every wired script exists and is executable: `tests/test_hooks.py`
   (`Wiring`) fails otherwise. A guard's patterns and its fixtures change
   together.
-- A hook never fails open. Without `jq` it says so in a `systemMessage`
-  and exits 0; no `|| true` or `2>/dev/null` in a hook command in
-  settings.json. The `MissingJq` and `Wiring` fixtures pin both.
+- A hook never fails open silently. Without `jq` it cannot check
+  anything, so it exits 0 and says so to the human (`systemMessage`) and
+  to the agent (`additionalContext`); a deny there would block every Bash
+  call. No `|| true` or `2>/dev/null` in a hook command in settings.json.
+  The `MissingJq` and `Wiring` fixtures pin both.
 - A hook's `systemMessage` reaches only the human. Anything the agent must
   read, a warning or a decision's reason, also goes in
   `hookSpecificOutput.additionalContext`.

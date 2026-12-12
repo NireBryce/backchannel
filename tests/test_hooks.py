@@ -233,7 +233,7 @@ class GitGuardPreToolUse(GuardCase):
                               cmd)
 
     def test_dirty_tracked_denies_with_paths(self):
-        # The #182 shape: someone else's uncommitted edit in the tree.
+        # Someone else's uncommitted edit in the tree.
         repo = self.repo()
         (repo / "tracked.txt").write_text("changed\n")
         for cmd in self.STATE_CHECKED[:-1]:
@@ -689,7 +689,7 @@ class GitGuardPreToolUse(GuardCase):
                         "README.md && git commit -m x")
 
     def test_ask_travels_with_systemMessage(self):
-        # The #182 rationale in the hook's own header: permissionDecision
+        # The rationale in the hook's own header: permissionDecision
         # "ask" is a silent no-op under an auto permission mode, while
         # systemMessage always reaches the transcript. Pin that both
         # travel together on a destructive-git ask.
@@ -864,9 +864,10 @@ def path_without_jq():
 
 @unittest.skipUnless(shutil.which("bash") and shutil.which("git"), "needs bash and git")
 class MissingJq(unittest.TestCase):
-    """No jq means no hook can read its input. Each must say so in a
-    systemMessage (built by hand) and exit 0 -- never allow silently,
-    which is what the old `|| true` wiring made of a missing jq."""
+    """No jq means no hook can read its input. Each must say so to the
+    human (systemMessage) and to the agent (additionalContext), in JSON
+    built by hand, and exit 0 -- never allow silently, which is what the
+    old `|| true` wiring made of a missing jq."""
 
     def test_every_hook_warns_without_jq(self):
         directory = path_without_jq()
@@ -890,8 +891,10 @@ class MissingJq(unittest.TestCase):
                     # SessionStart adds plain stdout to context.
                     self.assertIn("jq not on PATH", out)
                 else:
+                    output = json.loads(out)
+                    self.assertIn("jq not on PATH", output["systemMessage"])
                     self.assertIn("jq not on PATH",
-                                  json.loads(out)["systemMessage"])
+                                  output["hookSpecificOutput"]["additionalContext"])
 
 
 @unittest.skipUnless(TOOLS_PRESENT, SKIP_REASON)

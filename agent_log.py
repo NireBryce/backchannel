@@ -574,9 +574,14 @@ def command_read(args) -> int:
         return 0
     already_archived = archived_ids(archive_dir)
     if args.archive:
-        # the archived copy wins over the live one: the same entry once, and redacted if it was
-        shown_lines = archive_lines + [line for line in live_lines
-                                       if not parse_entry(line) or parse_entry(line)["id"] not in already_archived]
+        # the archived copy wins over the live one: the same entry once, and redacted if it was. It takes
+        # the live copy's place, so entries written in the same minute keep the order they were written in.
+        archived_by_id = {match["id"]: line for line in archive_lines if (match := parse_entry(line))}
+        live_ids = {match["id"] for line in live_lines if (match := parse_entry(line))}
+        shown_lines = [archived_by_id.get(match["id"], line) if (match := parse_entry(line)) else line
+                       for line in live_lines]
+        shown_lines += [line for line in archive_lines
+                        if not (match := parse_entry(line)) or match["id"] not in live_ids]
     else:
         closed_by = closing_entry_ids(readable_entries(all_lines))
 
