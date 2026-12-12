@@ -13,7 +13,8 @@
 #
 # Ported from NireBryce/nixos-configs `.agents/hooks/session-start.sh`
 # (2026-12-09, at fce92a56), by way of polymorph's port of it, without its
-# `just agent` helper line and its guard-check line: this repo has neither. Issue numbers are that repo's.
+# `just agent` helper line and its guard-check line: this repo has neither.
+# Issue numbers are that repo's.
 #
 # Cheap and never failing: no `set -e`, every git call guarded, exit 0
 # always.
