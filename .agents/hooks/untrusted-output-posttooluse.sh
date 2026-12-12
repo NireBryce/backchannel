@@ -17,9 +17,9 @@
 #
 # The skip for already-fenced output is decided from the COMMAND, never from the
 # output: output is the attacker's text, and a skip keyed on a string in it
-# would let that text switch the reminder off. A Bash command that pipes into
-# `untrusted.py` is skipped, and so is `scripts/threads.sh` run alone. The non-Bash tools
-# always get the reminder.
+# would let that text switch the reminder off. A one-line Bash command that
+# pipes into `untrusted.py` is skipped, and so is `scripts/threads.sh` run
+# alone. The non-Bash tools always get the reminder.
 #
 # Bash words matched anywhere in the command, bounded so `ssh-add` and `x.curl`
 # do not match but `/usr/bin/curl`, `env curl`, `sudo -u x curl`, `bash -c
@@ -64,9 +64,13 @@ if [ "$tool_name" = "Bash" ]; then
     pattern="${before}(${words}|${gh_read}|${gh_other})${after}"
     grep -qE "$pattern" <<< "$command_text" || exit 0
 
-    # Piped into our own filter as the LAST segment: the output is already
-    # fenced. A later `; curl b` would not be.
-    grep -qE '\|[[:space:]]*[^|;&]*untrusted\.py[^;&|]*$' <<< "$command_text" && exit 0
+    # Piped into our own filter as the LAST segment, on one line: the output
+    # is already fenced. A later `; curl b` or a second line would not be,
+    # and grep reads line by line, so a multi-line command never skips.
+    if [[ "$command_text" != *$'\n'* ]] \
+        && grep -qE '\|[[:space:]]*[^|;&]*untrusted\.py[^;&|]*$' <<< "$command_text"; then
+        exit 0
+    fi
 fi
 
 jq -n '{

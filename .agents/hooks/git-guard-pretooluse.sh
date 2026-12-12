@@ -31,10 +31,11 @@
 #    `reset --hard origin/main` recovery after `git branch <b>`);
 #    dirty tree -> DENY, listing the dirty paths and telling the model to ask
 #    the user. Deny, not ask: under --permission-mode auto an ask does not
-#    pause the command, and a deny reaches the model in every mode. `clean` counts untracked files (plus ignored ones under -x/
-#    -X), the others count tracked changes only (-uno), since that's what
-#    each actually removes. Which repo: the payload's .cwd, moved by any
-#    literal `cd <dir>` segment before the git one, then by `git -C <dir>`.
+#    pause the command, and a deny reaches the model in every mode. `clean`
+#    counts untracked files (plus ignored ones under -x/-X), the others
+#    count tracked changes only (-uno), since that's what each removes.
+#    Which repo: the payload's .cwd, moved by any literal `cd <dir>`
+#    segment before the git one, then by `git -C <dir>`.
 #    A dir that can't be resolved statically (`cd "$W"`, `cd -`), or a
 #    status that fails, falls back to tier 2's ask -- unknown is not clean.
 #    The status runs with GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE cleared,
@@ -58,8 +59,8 @@
 #
 #    Under ZCode the ask hardens to a deny for everything here but those
 #    two routine steps: ZCode treats permissionDecision "ask" as allow
-#    (live-checked on 3.14.3, nixos-configs #448/#458), so an ask would be a silent
-#    allow where Claude Code prompts, and a deny is the only decision it
+#    (live-checked on 3.14.3, nixos-configs #448/#458), so an ask would be
+#    a silent allow where Claude Code prompts, and a deny is the only decision it
 #    enforces. The reason then says to stop and let the user run the
 #    command by hand. The two routine ones keep the advisory ask there --
 #    their skills invoke them as documented cleanup, and the context
@@ -77,7 +78,8 @@
 # cd/git grammar asks rather than trusting the cwd (see the whitelist
 # comment below). The tier-2 asks are plain patterns: shell variables and
 # aliases aren't followed and an unanticipated option cluster can slip
-# through. Extend the patterns rather than assuming every shape is covered. Fixture tests: tests/test_hooks.py.
+# through. Extend the patterns rather than assuming every shape is covered.
+# Fixture tests: tests/test_hooks.py.
 set -euo pipefail
 
 # No jq: say so to the human and the agent (JSON built by hand) instead of allowing silently.
@@ -117,16 +119,16 @@ safe_force_re='--force-with-lease|--force-if-includes'
 # resolve_dir <path-word> <base>: print an absolute dir, or nothing when it
 # can't be known without running the shell (variables, substitutions, `-`).
 resolve_dir() {
-    local p=$1 base=$2
-    p=${p%\"}; p=${p#\"}; p=${p%\'}; p=${p#\'}
-    case "$p" in
+    local path_word=$1 base=$2
+    path_word=${path_word%\"}; path_word=${path_word#\"}; path_word=${path_word%\'}; path_word=${path_word#\'}
+    case "$path_word" in
         ''|-|*'$'*|*'`'*) return 0 ;;
-        '~') p=$HOME ;;
-        '~/'*) p=$HOME/${p#\~/} ;;
+        '~') path_word=$HOME ;;
+        '~/'*) path_word=$HOME/${path_word#\~/} ;;
     esac
-    case "$p" in
-        /*) printf '%s\n' "$p" ;;
-        *) [ -n "$base" ] && printf '%s\n' "$base/$p" ;;
+    case "$path_word" in
+        /*) printf '%s\n' "$path_word" ;;
+        *) [ -n "$base" ] && printf '%s\n' "$base/$path_word" ;;
     esac
     return 0
 }
@@ -136,13 +138,13 @@ resolve_dir() {
 # separator, one invocation per line. The subcommand must sit in git's
 # subcommand position, so a commit message mentioning it doesn't count.
 sub_args() {
-    local line i
-    local -a w
+    local line index
+    local -a words
     while IFS= read -r line; do
-        read -ra w <<<"$line"
-        for i in "${!w[@]}"; do
-            if [ "${w[$i]}" = "$2" ]; then
-                printf '%s\n' "${w[*]:i+1}"
+        read -ra words <<<"$line"
+        for index in "${!words[@]}"; do
+            if [ "${words[$index]}" = "$2" ]; then
+                printf '%s\n' "${words[*]:index+1}"
                 break
             fi
         done
@@ -163,21 +165,21 @@ co_first=""; co_paths=(); co_whole=0; co_single=0; rm_paths=()
 #                decides, in the target repo)
 # -b/-B/--orphan take a start point, never paths.
 parse_checkout() {
-    local t dd=0 pathopt=0 skip=0
-    local -a w pos=() after=()
-    read -ra w <<<"$1"
+    local word dd=0 pathopt=0 skip=0
+    local -a words pos=() after=()
+    read -ra words <<<"$1"
     co_first=""; co_paths=(); co_whole=0; co_single=0
-    for t in "${w[@]}"; do
+    for word in "${words[@]}"; do
         if [ "$skip" = 1 ]; then skip=0; continue; fi
-        if [ "$dd" = 1 ]; then after+=("$t"); continue; fi
-        case "$t" in
+        if [ "$dd" = 1 ]; then after+=("$word"); continue; fi
+        case "$word" in
             --) dd=1 ;;
             -b|-B|--orphan|--orphan=*|-[a-zA-Z]*[bB]) return 1 ;;
             --pathspec-from-file) co_whole=1; skip=1 ;;
             --pathspec-from-file=*) co_whole=1 ;;
             --ours|--theirs|--conflict=*|-p|--patch) pathopt=1 ;;
             -*) ;;
-            *) pos+=("$t") ;;
+            *) pos+=("$word") ;;
         esac
     done
     if [ "$co_whole" = 1 ]; then
@@ -204,14 +206,14 @@ parse_checkout() {
 # rm_paths to the named pathspecs (empty: unknown, check the whole tree --
 # always so under --pathspec-from-file, whose value is not a pathspec).
 parse_rm() {
-    local t dd=0 force=0 whole=0 skip=0
-    local -a w
-    read -ra w <<<"$1"
+    local word dd=0 force=0 whole=0 skip=0
+    local -a words
+    read -ra words <<<"$1"
     rm_paths=()
-    for t in "${w[@]}"; do
+    for word in "${words[@]}"; do
         if [ "$skip" = 1 ]; then skip=0; continue; fi
-        if [ "$dd" = 1 ]; then rm_paths+=("$t"); continue; fi
-        case "$t" in
+        if [ "$dd" = 1 ]; then rm_paths+=("$word"); continue; fi
+        case "$word" in
             --) dd=1 ;;
             --cached|-n|--dry-run) return 1 ;;
             --force) force=1 ;;
@@ -220,7 +222,7 @@ parse_rm() {
             --*) ;;
             -*f*) force=1 ;;
             -*) ;;
-            *) rm_paths+=("$t") ;;
+            *) rm_paths+=("$word") ;;
         esac
     done
     [ "$whole" = 0 ] || rm_paths=()
@@ -232,38 +234,38 @@ parse_rm() {
 # `branch -f <b> [<start>]` (--force), and the target of a forced rename or
 # copy, `branch -M|-C [<old>] <new>` (or -m/-c with -f).
 branch_reset() {
-    local args t prev sub force move skip
-    local -a w pos
+    local args word prev sub force move skip
+    local -a words pos
     for sub in checkout switch; do
         while IFS= read -r args; do
-            read -ra w <<<"$args"
+            read -ra words <<<"$args"
             prev=""
-            for t in "${w[@]}"; do
+            for word in "${words[@]}"; do
                 case "$sub:$prev" in
                     checkout:-B|checkout:-[a-zA-Z]*B|switch:-C|switch:-[a-zA-Z]*C|switch:--force-create)
-                        printf '%s\n' "$t"; return 0 ;;
+                        printf '%s\n' "$word"; return 0 ;;
                 esac
-                prev=$t
+                prev=$word
             done
         done < <(sub_args "$1" "$sub")
     done
     while IFS= read -r args; do
-        read -ra w <<<"$args"
+        read -ra words <<<"$args"
         force=0; move=0; skip=0; pos=()
-        for t in "${w[@]}"; do
+        for word in "${words[@]}"; do
             if [ "$skip" = 1 ]; then skip=0; continue; fi
-            case "$t" in
+            case "$word" in
                 --force) force=1 ;;
                 --move|--copy) move=1 ;;
                 -d|--delete) move=2 ;;
                 -u|--set-upstream-to|--contains|--no-contains|--merged|--no-merged|--points-at|--sort|--format) skip=1 ;;
                 --*) ;;
                 -*)
-                    case "$t" in *f*) force=1 ;; esac
-                    case "$t" in *[MC]*) force=1; move=1 ;; *[mc]*) move=1 ;; esac
-                    case "$t" in *[dD]*) move=2 ;; esac
+                    case "$word" in *f*) force=1 ;; esac
+                    case "$word" in *[MC]*) force=1; move=1 ;; *[mc]*) move=1 ;; esac
+                    case "$word" in *[dD]*) move=2 ;; esac
                     ;;
-                *) pos+=("$t") ;;
+                *) pos+=("$word") ;;
             esac
         done
         if [ "$force" = 1 ] && [ "$move" != 2 ] && [ "${#pos[@]}" -gt 0 ]; then
@@ -291,19 +293,19 @@ branch_reset() {
 # can't be allowed silently. The per-segment state check uses the strict
 # form only.
 classify() {
-    local seg=$1 a
-    while IFS= read -r a; do
-        if [[ " $a " =~ [[:space:]]--ha(r|rd)?[[:space:]] ]]; then echo tracked; return; fi
+    local seg=$1 invocation
+    while IFS= read -r invocation; do
+        if [[ " $invocation " =~ [[:space:]]--ha(r|rd)?[[:space:]] ]]; then echo tracked; return; fi
     done < <(sub_args "$seg" reset)
-    while IFS= read -r a; do
-        if [[ $a =~ ^(--[[:space:]]+)?\.([[:space:]]|$) ]]; then echo tracked; return; fi
+    while IFS= read -r invocation; do
+        if [[ $invocation =~ ^(--[[:space:]]+)?\.([[:space:]]|$) ]]; then echo tracked; return; fi
     done < <(sub_args "$seg" checkout)
-    while IFS= read -r a; do
-        if grep -qE -- "$force_flag_re|--discard-changes\b" <<<"$a"; then echo tracked; return; fi
+    while IFS= read -r invocation; do
+        if grep -qE -- "$force_flag_re|--discard-changes\b" <<<"$invocation"; then echo tracked; return; fi
     done < <(sub_args "$seg" checkout; sub_args "$seg" switch)
-    while IFS= read -r a; do
-        if grep -qE -- "$force_flag_re" <<<"$a"; then
-            if grep -qE -- '(^|[[:space:]])-[a-zA-Z]*[xX][a-zA-Z]*([[:space:]]|$)' <<<"$a"; then
+    while IFS= read -r invocation; do
+        if grep -qE -- "$force_flag_re" <<<"$invocation"; then
+            if grep -qE -- '(^|[[:space:]])-[a-zA-Z]*[xX][a-zA-Z]*([[:space:]]|$)' <<<"$invocation"; then
                 echo ignored
             else
                 echo untracked
@@ -311,11 +313,11 @@ classify() {
             return
         fi
     done < <(sub_args "$seg" clean)
-    while IFS= read -r a; do
-        if parse_checkout "$a"; then echo paths; return; fi
+    while IFS= read -r invocation; do
+        if parse_checkout "$invocation"; then echo paths; return; fi
     done < <(sub_args "$seg" checkout)
-    while IFS= read -r a; do
-        if parse_rm "$a"; then echo rmpaths; return; fi
+    while IFS= read -r invocation; do
+        if parse_rm "$invocation"; then echo rmpaths; return; fi
     done < <(sub_args "$seg" rm)
     [ "${2:-}" = loose ] || return 0
     if { grep -qE '\breset\b' <<<"$seg" && grep -qE -- '--ha(rd?)?\b' <<<"$seg"; } \
@@ -341,8 +343,9 @@ dir=$cwd
 # A clean-tree verdict is only as good as the guard's idea of which repo the
 # command acts on. The segment walk below models exactly two ways to move it:
 # a bare `cd <path>` and a `git -C <path>` right after `git`. Listing the
-# shapes it can't follow never converged (nixos-configs #435), so it's a whitelist: when a tier-1 verb appears anywhere, a silent allow
-# needs EVERY segment (split on && ; newline only) to be one of
+# shapes it can't follow never converged (nixos-configs #435), so it's a
+# whitelist: when a tier-1 verb appears anywhere, a silent allow needs
+# EVERY segment (split on && ; newline only) to be one of
 #     cd <word>
 #     git [-C <word>] <subcommand> <word>...
 # with <word> free of quotes, $, backticks, globs, redirects and | & ( ) { }.
@@ -355,11 +358,11 @@ unmodeled=""
 tier1=$(classify "$command" loose)
 resets=$(branch_reset "$command")
 if [ -n "$tier1" ] || [ -n "$resets" ]; then
-    while IFS= read -r s; do
-        s=$(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' <<<"$s")
-        [ -n "$s" ] || continue
-        if ! [[ $s =~ $plain_cd || $s =~ $plain_git ]]; then
-            unmodeled="'$s' is outside the plain 'cd <path>' / 'git [-C <path>] <subcommand> <args>' shapes the guard can follow"
+    while IFS= read -r part; do
+        part=$(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' <<<"$part")
+        [ -n "$part" ] || continue
+        if ! [[ $part =~ $plain_cd || $part =~ $plain_git ]]; then
+            unmodeled="'$part' is outside the plain 'cd <path>' / 'git [-C <path>] <subcommand> <args>' shapes the guard can follow"
             break
         fi
     done < <(awk '{ gsub(/&&|;/, "\n"); print }' <<<"$command")
@@ -367,8 +370,8 @@ fi
 # The status below runs with these cleared; the command itself inherits
 # them, and git then acts on the repo they name, not the one checked.
 inherited=""
-for v in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE; do
-    if [ -n "${!v:-}" ]; then inherited+="${inherited:+, }$v"; fi
+for var_name in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE; do
+    if [ -n "${!var_name:-}" ]; then inherited+="${inherited:+, }$var_name"; fi
 done
 inherited_why=""
 [ -z "$inherited" ] || inherited_why="runs with $inherited set in its environment, so git acts on the repo that names rather than the one checked"
@@ -386,8 +389,8 @@ plain_word_re="^${plain_word}\$"
 
 # all_plain <word>...: every word is a plain literal, usable as a pathspec.
 all_plain() {
-    local p
-    for p in "$@"; do [[ $p =~ $plain_word_re ]] || return 1; done
+    local word
+    for word in "$@"; do [[ $word =~ $plain_word_re ]] || return 1; done
 }
 
 while IFS= read -r seg; do
@@ -416,17 +419,17 @@ while IFS= read -r seg; do
 
     # checkout -B / switch -C / branch -f: asks when the branch already exists, or when
     # the repo it would be looked up in isn't known.
-    b=$(branch_reset "$seg")
-    if [ -n "$b" ] && [ -z "$branch_why" ]; then
-        if [ -n "$unmodeled$inherited_why" ] || [ -z "$gdir" ] || ! [[ $b =~ $plain_word_re ]]; then
-            branch_why="the guard can't tell whether branch '$b' already exists"
+    reset_target=$(branch_reset "$seg")
+    if [ -n "$reset_target" ] && [ -z "$branch_why" ]; then
+        if [ -n "$unmodeled$inherited_why" ] || [ -z "$gdir" ] || ! [[ $reset_target =~ $plain_word_re ]]; then
+            branch_why="the guard can't tell whether branch '$reset_target' already exists"
         else
             rc=0
-            "${gitq[@]}" -C "$gdir" show-ref --verify -q "refs/heads/$b" 2>/dev/null || rc=$?
+            "${gitq[@]}" -C "$gdir" show-ref --verify -q "refs/heads/$reset_target" 2>/dev/null || rc=$?
             if [ "$rc" = 0 ]; then
-                branch_why="branch '$b' already exists"
+                branch_why="branch '$reset_target' already exists"
             elif [ "$rc" != 1 ]; then
-                branch_why="the guard couldn't look up branch '$b' in $gdir"
+                branch_why="the guard couldn't look up branch '$reset_target' in $gdir"
             fi
         fi
     fi
@@ -444,7 +447,7 @@ while IFS= read -r seg; do
         unverified="couldn't tell which repo '$seg' runs in (a variable, substitution or 'cd -' in the path)"
         continue
     fi
-    g=("${gitq[@]}" -C "$gdir" --no-optional-locks)
+    git_here=("${gitq[@]}" -C "$gdir" --no-optional-locks)
 
     # Which changes the op destroys, scoped to its pathspecs when they are
     # plain words (otherwise the whole tree).
@@ -461,19 +464,19 @@ while IFS= read -r seg; do
             # carries local changes or refuses; otherwise git reads it as a
             # pathspec and discards its changes.
             if [ "$co_single" = 1 ] \
-                && "${g[@]}" rev-parse -q --verify "${co_paths[0]}^{commit}" >/dev/null 2>&1; then
+                && "${git_here[@]}" rev-parse -q --verify "${co_paths[0]}^{commit}" >/dev/null 2>&1; then
                 continue
             fi
-            p=("${co_paths[@]}")
+            checkout_paths=("${co_paths[@]}")
             if [ -n "$co_first" ]; then
-                if "${g[@]}" rev-parse -q --verify "$co_first^{tree}" >/dev/null 2>&1; then
+                if "${git_here[@]}" rev-parse -q --verify "$co_first^{tree}" >/dev/null 2>&1; then
                     treeish=$co_first
                 else
-                    p=("$co_first" "${p[@]}")
+                    checkout_paths=("$co_first" "${checkout_paths[@]}")
                 fi
             fi
-            if [ "$co_whole" = 0 ] && [ "${#p[@]}" -gt 0 ] && all_plain "${p[@]}"; then
-                pathspec=(-- "${p[@]}")
+            if [ "$co_whole" = 0 ] && [ "${#checkout_paths[@]}" -gt 0 ] && all_plain "${checkout_paths[@]}"; then
+                pathspec=(-- "${checkout_paths[@]}")
             fi
             ;;
         rmpaths)
@@ -484,7 +487,7 @@ while IFS= read -r seg; do
             fi
             ;;
     esac
-    if ! status=$("${g[@]}" status --porcelain "${uflags[@]}" "${pathspec[@]}" 2>/dev/null); then
+    if ! status=$("${git_here[@]}" status --porcelain "${uflags[@]}" "${pathspec[@]}" 2>/dev/null); then
         unverified="'git status' failed in $gdir, so the tree's state is unknown"
         continue
     fi
@@ -495,8 +498,8 @@ while IFS= read -r seg; do
     # Checking paths out of a tree-ish also overwrites untracked and ignored
     # files that exist in that tree-ish.
     if [ -n "$treeish" ]; then
-        if ! untracked=$("${g[@]}" status --porcelain -uall --ignored=traditional "${pathspec[@]}" 2>/dev/null) \
-            || ! intree=$("${g[@]}" ls-tree -r --name-only --full-tree "$treeish" 2>/dev/null); then
+        if ! untracked=$("${git_here[@]}" status --porcelain -uall --ignored=traditional "${pathspec[@]}" 2>/dev/null) \
+            || ! intree=$("${git_here[@]}" ls-tree -r --name-only --full-tree "$treeish" 2>/dev/null); then
             unverified="'git status' failed in $gdir, so the tree's state is unknown"
             continue
         fi
@@ -516,7 +519,7 @@ if [ "$count" -gt 0 ]; then
     # awk, not `grep . | head -n 21`: head exits after 21 lines, grep is still
     # writing, takes SIGPIPE, and under pipefail the assignment's status (141)
     # kills this hook before it answers. awk reads all of it and prints 21.
-    listing=$(awk 'length && n++ < 21' <<<"$dirty_lines")
+    listing=$(awk 'length && shown++ < 21' <<<"$dirty_lines")
     if [ "$count" -gt 20 ]; then listing+=$'\n'"  ... ($count dirty paths in all)"; fi
     reason="This git command would discard uncommitted work -- the working tree is dirty ($count path(s), from git status --porcelain):
 $listing
@@ -555,8 +558,8 @@ fi
 # git read-tree -u (with -m or --reset): writes the read tree into the
 # working tree, overwriting local changes to the paths it updates.
 if [ -z "$reason" ]; then
-    while IFS= read -r a; do
-        if [[ " $a " =~ [[:space:]](-[a-zA-Z]*u[a-zA-Z]*|--update)[[:space:]] ]]; then
+    while IFS= read -r invocation; do
+        if [[ " $invocation " =~ [[:space:]](-[a-zA-Z]*u[a-zA-Z]*|--update)[[:space:]] ]]; then
             reason="'git read-tree -u' writes the tree it reads into the working tree, overwriting uncommitted changes to the paths it updates. Confirm nothing uncommitted is about to be lost."
             break
         fi
@@ -584,11 +587,11 @@ fi
 # its own already-merged post-PR cleanup)
 # -d/--delete together with -f/--force is the same force delete.
 branch_force_delete() {
-    local a
-    while IFS= read -r a; do
-        a=" $a "
-        if [[ $a =~ [[:space:]](-[a-zA-Z]*d[a-zA-Z]*|--delete)[[:space:]] ]] \
-            && [[ $a =~ [[:space:]](-[a-zA-Z]*f[a-zA-Z]*|--force)[[:space:]] ]]; then
+    local invocation
+    while IFS= read -r invocation; do
+        invocation=" $invocation "
+        if [[ $invocation =~ [[:space:]](-[a-zA-Z]*d[a-zA-Z]*|--delete)[[:space:]] ]] \
+            && [[ $invocation =~ [[:space:]](-[a-zA-Z]*f[a-zA-Z]*|--force)[[:space:]] ]]; then
             return 0
         fi
     done < <(sub_args "$1" branch)
@@ -611,8 +614,8 @@ if [ -z "$reason" ] && grep -qE '\bstash\b' <<<"$command" && grep -qE '\b(drop|c
 fi
 
 # git restore onto the working tree -- the modern spelling of `checkout -- .`,
-# which tier 1 state-checks; restore stays an ask (--staged . only unstages). A bare-dot target asks regardless of the other
-# flags on it, including --staged: telling `--staged .` (which only unstages)
+# which tier 1 state-checks; restore stays an ask (--staged . only
+# unstages). A bare-dot target asks regardless of the other flags on it, including --staged: telling `--staged .` (which only unstages)
 # apart from the destructive shapes needs segment-scoped parsing this hook
 # deliberately doesn't do -- a whole-command `--staged` carve-out leaked
 # across `&&` and suppressed the ask for `git restore .` after a

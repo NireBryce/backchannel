@@ -18,8 +18,8 @@ strings do not count (the check reads the syntax tree).
 A file under `short-names-baseline.json` is one nobody has cleaned yet. Its
 count may not rise, and `check` also fails when the count has dropped below the
 baseline, so the baseline only ever shrinks: run `update` and commit the
-smaller file. A file not in the baseline must have no one-character names.
-Every file the baseline does not list is held to zero, including new files.
+smaller file. Every file the baseline does not list, a new one included,
+must have no one-character names.
 
 A site that truly needs a one-character name (coordinates named `x` and `y`
 in a geometry helper, say) takes a trailing `# short-name: ok` comment on the

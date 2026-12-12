@@ -55,7 +55,7 @@ issues=$(
         gh pr view "$pr" --repo "$repo" --json closingIssuesReferences \
             --jq '.closingIssuesReferences[].number' || true
         gh pr view "$pr" --repo "$repo" --json body --jq .body \
-            | grep -oiE '\b(fixes|fix|closes|close|resolves|resolve[d]?) #[0-9]+' \
+            | grep -oiE '\b(fix(e[sd])?|close[sd]?|resolve[sd]?) #[0-9]+' \
             | grep -oE '[0-9]+$' || true
     } | sort -un
 )

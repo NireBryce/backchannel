@@ -48,19 +48,19 @@ failure and printing the steps left:
     worktree has main (the usual case from a linked worktree, skill
     use-a-worktree: the shared checkout holds main), that checkout belongs
     to another session -- it is not pulled; this worktree is detached at
-    the fetched origin/main instead, which frees the head branch for deletion. The main checkout
-    is never detached.
+    the fetched origin/main instead, which frees the head branch for
+    deletion. The main checkout is never detached.
   - local branch: `-D` when its tip is exactly the PR head GitHub merged
     (nothing local beyond what landed), else `-d`. Plain `-d` alone fails
     after every rebase merge once origin/<branch> is pruned: rebasing gives
-    new SHAs, so git sees the branch as unmerged. A branch checked out in yet another
-    worktree is left, with the command to finish it.
+    new SHAs, so git sees the branch as unmerged. A branch checked out in
+    yet another worktree is left, with the command to finish it.
   - remote branch: when the repo has `delete_branch_on_merge` on, it is
     normally already gone, and a bare `git push origin --delete` then
     fails with `failed to push some refs` (nixos-configs #416). This repo
     has it off (checked 2026-12-09), so the delete below is the usual
-    path; the check keeps it correct either way. Deleted only if `git ls-remote origin refs/heads/<head>`
-    still lists exactly that ref (ls-remote's pattern also matches any ref
+    path; the check keeps it correct either way. Deleted only if `git
+    ls-remote origin refs/heads/<head>` still lists exactly that ref (ls-remote's pattern also matches any ref
     ending in /<head>), and deleted by that full ref name, so a tag of the
     same name is never the target. A failed ls-remote is reported, not
     read as "gone". The check can still race GitHub's delete (ls-remote
@@ -84,9 +84,10 @@ commit on main or master: work lands there only through a PR.
 
 `pr`: `gh pr create --base main --head <branch> --body-file F`
 for the current branch, after `git push -u origin <branch>` when its
-upstream isn't origin/<branch> (a branch cut from origin/main
-tracks the trunk, and a plain push from there is refused) (plain `git push` when it is ahead of one: gh asks where to
-push otherwise, and an agent has no terminal to answer). The title
+upstream isn't origin/<branch> (a branch cut from origin/main tracks the
+trunk, and a plain push from there is refused); plain `git push` when it
+is ahead of one (gh asks where to push otherwise, and an agent has no
+terminal to answer). The title
 defaults to the only commit's subject; several commits need --title.
 Refuses on main, master, or a detached HEAD, and refuses a body
 missing the LLM-disclosure line (`🤖 Co-written by an LLM agent`, skill
@@ -184,7 +185,7 @@ def gate_problems(pr_data):
         probs.append("the head is in another repository (or that could not"
                      " be told); landing it would delete a branch by name")
     head = pr_data.get("headRefName")
-    if head in PROTECTED or head == "master" or head == pr_data["baseRefName"]:
+    if head in PROTECTED or head == pr_data["baseRefName"]:
         probs.append(f"the head branch {head!r} is protected or the same as"
                      " the base; refusing to merge and delete it")
     if pr_data["baseRefName"] != BASE:

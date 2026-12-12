@@ -72,10 +72,21 @@ class EntryRuleTests(unittest.TestCase):
     def test_url_credentials_and_home_paths(self):
         self.assertRule(problems("cloned from https://" + "user:pw@host/repo"), "a URL with credentials")
         self.assertRule(problems("edited " + "/ho" + "me/someone/file"), "a home directory path")
+        for text in ("copied /root/.config/x", "read " + "/var" + "/root/x", "set HOME=/root/x"):
+            self.assertRule(problems(text), "a home directory path")
+
+    def test_a_repo_path_with_a_root_directory_is_not_a_home_path(self):
+        self.assertEqual(problems("moved web/root/index.html to site"), [])
+        self.assertEqual(problems(kind="decision", paths="web/root/index.html"), [])
 
     def test_key_value_shapes(self):
-        for text in ("api_key=abc", "token: abc", "the password = hunter"):
+        for text in ("api_key=abc", "token: abc", "the password = hunter", "auth: abc", "oauth_token=abc",
+                     "authorization: Bearer abc", "authorisation=abc"):
             self.assertRule(problems(text), "key=value")
+
+    def test_author_is_not_an_auth_key(self):
+        for text in ("author: the user, reviewed twice", "authored: the style guide", "co-authors = two agents"):
+            self.assertEqual(problems(text), [], text)
 
     def test_only_backticks_and_substitutions_count_as_code(self):
         for text in ("ran `ls`", "used $(pwd)", "used ${HOME}"):
@@ -103,6 +114,13 @@ class EntryRuleTests(unittest.TestCase):
         self.assertRule(problems("saw zzzzzz-secret-value in a log", forbidden=forbidden), "environment variable DEPLOY_TOKEN")
         self.assertRule(problems("asked Some Person about it", forbidden=forbidden), "git user's name")
         self.assertEqual(problems("flaky on the ci runner, the user approved", forbidden=forbidden), [])
+
+    def test_auth_variables_are_secret_but_git_author_ones_are_not(self):
+        forbidden = agent_log.local_forbidden({"GH_AUTH": "zzzzzz-auth-value", "AUTHORIZATION": "zzzzzz-header",
+                                               "GIT_AUTHOR_DATE": "2026-12-12 10:00", "GIT_AUTHOR_NAME": "runner-bot"},
+                                              git_values=[])
+        self.assertEqual(sorted(forbidden.env_values), ["AUTHORIZATION", "GH_AUTH"])
+        self.assertEqual(problems("built by runner-bot on the ci host", forbidden=forbidden), [])
 
     def test_messages_never_repeat_the_matched_text(self):
         fake = "gh" + "p_" + "a" * 12
