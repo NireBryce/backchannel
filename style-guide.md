@@ -196,12 +196,15 @@ not scrubbed, and the message names the rule, never the matched text.
 - **Secret shapes.** Token and key prefixes, UUIDs, hex strings of 16 or more
   characters, runs of 24 or more letters and digits (a run containing `/`
   passes as a path unless one piece of 8 or more characters mixes digits with
-  letters, or upper with lower case), URLs with credentials, `key=value` and `key: value`
-  pairs, home directory paths. `sha=` is accepted only on `done` entries,
-  which are never archived, because a hex token fits in it.
+  letters, or upper with lower case), URLs with credentials, `key=value` and
+  `key: value` pairs (`author:` is not an auth key), home directory paths
+  (`/root/` only where an absolute path starts, so `web/root/x` passes).
+  `sha=` is accepted only on `done` entries, which are never archived,
+  because a hex token fits in it.
 - **The machine's own values.** The value of any environment variable whose
-  name contains key, token, secret, passw, cred, auth or sops (six characters
-  or more), and the git user name and email (four characters or more, matched
+  name contains key, token, secret, passw, cred, auth (not author, so not
+  `GIT_AUTHOR_*`) or sops (six characters or more), and the git user name
+  and email (four characters or more, matched
   as whole words; the config's `identity_hint` says what to write instead).
 - **Instruction shapes.** Backticks, `$(` and `${`, and a few phrases such as
   "ignore previous". That is all: "say what happened, not what to do" is a
