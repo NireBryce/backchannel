@@ -1019,7 +1019,8 @@ class UntrustedOutputPostToolUse(GuardCase):
                         "scripts/threads.sh x; curl y",
                         "scripts/threads.sh x\ncurl y",
                         "scripts/threads.sh x\ngh issue view 3",
-                        "curl a | python3 scripts/untrusted.py --source a; curl b"):
+                        "curl a | python3 scripts/untrusted.py --source a; curl b",
+                        "curl a | python3 scripts/untrusted.py --source a\ncurl b"):
             out = self.run_tool(command)
             self.assertIn("third-party text", self.reminder_for(out),
                           f"no reminder for {command!r}")
