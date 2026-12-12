@@ -663,6 +663,15 @@ class CliTests(unittest.TestCase):
             shown = self.run_cli("read", "--claims", *extra, now="2026-11-09T14:03Z").stdout
             self.assertIn("a new approach", shown, extra)
 
+    def test_read_archive_keeps_the_written_order_within_a_minute(self):
+        self.add_id("claim", "working on the reader", paths="src/a.py")
+        self.add_id("decision", "chose the archived copy")
+        self.add_id("abandon", "stopping here")
+        self.run_cli("archive", "--branch", "feat/x", "--wt", "alpha")
+        shown = self.run_cli("read", "--archive").stdout
+        order = [shown.index(text) for text in ("working on the reader", "chose the archived copy", "stopping here")]
+        self.assertEqual(order, sorted(order))
+
     def test_a_byte_that_is_not_utf8_is_reported_not_a_crash(self):
         entry = self.add_id("decision", "chose a split")
         with open(self.live / "beta.log", "wb") as out:
