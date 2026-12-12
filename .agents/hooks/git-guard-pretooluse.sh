@@ -30,10 +30,8 @@
 #    clean tree -> allow silently (nothing to lose; this is the ship skill's
 #    `reset --hard origin/main` recovery after `git branch <b>`);
 #    dirty tree -> DENY, listing the dirty paths and telling the model to ask
-#    the user. Deny, not ask, because an ask is a silent no-op under
-#    --permission-mode auto -- how the 2026-09-06 uncommitted-edit loss
-#    (nixos-configs #182) got past this hook -- while a deny reaches the model in
-#    every mode. `clean` counts untracked files (plus ignored ones under -x/
+#    the user. Deny, not ask: under --permission-mode auto an ask does not
+#    pause the command, and a deny reaches the model in every mode. `clean` counts untracked files (plus ignored ones under -x/
 #    -X), the others count tracked changes only (-uno), since that's what
 #    each actually removes. Which repo: the payload's .cwd, moved by any
 #    literal `cd <dir>` segment before the git one, then by `git -C <dir>`.
@@ -522,7 +520,7 @@ if [ "$count" -gt 0 ]; then
     if [ "$count" -gt 20 ]; then listing+=$'\n'"  ... ($count dirty paths in all)"; fi
     reason="This git command would discard uncommitted work -- the working tree is dirty ($count path(s), from git status --porcelain):
 $listing
-Denied rather than asked: an ask is a silent no-op under auto permission mode (nixos-configs #182). Do not retry around this. Ask the user whether these changes can be lost -- they may be another session's work in a shared checkout -- or commit/stash them first."
+Denied rather than asked: an ask is a silent no-op under auto permission mode. Do not retry around this. Ask the user whether these changes can be lost -- they may be another session's work in a shared checkout -- or commit/stash them first."
     jq -n --arg reason "$reason" --arg count "$count" '{
         systemMessage: ("⛔ DESTRUCTIVE GIT COMMAND DENIED: dirty tree (" + $count + " path(s)); the agent was told to ask you first."),
         hookSpecificOutput: {

@@ -233,7 +233,7 @@ class GitGuardPreToolUse(GuardCase):
                               cmd)
 
     def test_dirty_tracked_denies_with_paths(self):
-        # The #182 shape: someone else's uncommitted edit in the tree.
+        # Someone else's uncommitted edit in the tree.
         repo = self.repo()
         (repo / "tracked.txt").write_text("changed\n")
         for cmd in self.STATE_CHECKED[:-1]:
@@ -689,7 +689,7 @@ class GitGuardPreToolUse(GuardCase):
                         "README.md && git commit -m x")
 
     def test_ask_travels_with_systemMessage(self):
-        # The #182 rationale in the hook's own header: permissionDecision
+        # The rationale in the hook's own header: permissionDecision
         # "ask" is a silent no-op under an auto permission mode, while
         # systemMessage always reaches the transcript. Pin that both
         # travel together on a destructive-git ask.
